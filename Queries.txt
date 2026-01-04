@@ -1,0 +1,45 @@
+Entity creation  sql script
+
+CREATE TABLE categories (
+    id VARCHAR(50) PRIMARY KEY,
+    name VARCHAR(100) NOT NULL,
+    description TEXT,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE items (
+    id VARCHAR(50) PRIMARY KEY,
+    name VARCHAR(100) NOT NULL,
+    description TEXT,
+    price DECIMAL(10, 2) NOT NULL,
+    size VARCHAR(10) CHECK (size IN ('small', 'medium', 'large')),
+    category_id VARCHAR(50) REFERENCES categories(id),
+    quantity INT DEFAULT 0,
+    sku VARCHAR(50) UNIQUE,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE users (
+    id VARCHAR(50) PRIMARY KEY,
+    username VARCHAR(100) NOT NULL,
+    email VARCHAR(100) UNIQUE,
+    password_hash VARCHAR(255) NOT NULL,
+    role VARCHAR(20) DEFAULT 'user', -- 'admin' or 'user'
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE orders (
+    id VARCHAR(50) PRIMARY KEY,
+    item_id VARCHAR(50) REFERENCES items(id),
+    quantity INT NOT NULL,
+    status VARCHAR(20) DEFAULT 'pending',
+    order_date TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    user_id VARCHAR(50) REFERENCES users(id),
+    approved_by VARCHAR(50) REFERENCES users(id),
+    approved_at TIMESTAMP,
+    updated_at TIMESTAMP,
+    notes TEXT
+);

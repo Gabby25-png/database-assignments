@@ -1,0 +1,139 @@
+===================================================================
+COMPANY X: INVENTORY MANAGEMENT SYSTEM DATABASE SPECIFICATION
+===================================================================
+
+1. DATABASE DESIGN (ERD DESCRIPTION)
+-------------------------------------------------------------------
+The system uses a relational structure to ensure data integrity and 
+role-based access.
+
+Entities:
+- Categories: Stores item groupings.
+- Items: Stores product details (name, price, size, sku).
+- Users: Stores credentials and roles (admin vs. user).
+- Orders: Links users to items with an approval workflow.
+
+
+
+2. SQL SCRIPT (Relational Database)
+-------------------------------------------------------------------
+
+-- A. Creation of all Entities
+CREATE TABLE categories (
+    id VARCHAR(50) PRIMARY KEY,
+    name VARCHAR(100) NOT NULL,
+    description TEXT,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE items (
+    id VARCHAR(50) PRIMARY KEY,
+    name VARCHAR(100) NOT NULL,
+    description TEXT,
+    price DECIMAL(10, 2) NOT NULL,
+    size VARCHAR(10) CHECK (size IN ('small', 'medium', 'large')),
+    category_id VARCHAR(50) REFERENCES categories(id),
+    quantity INT DEFAULT 0,
+    sku VARCHAR(50) UNIQUE,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE users (
+    id VARCHAR(50) PRIMARY KEY,
+    username VARCHAR(100) NOT NULL,
+    email VARCHAR(100) UNIQUE,
+    password_hash VARCHAR(255) NOT NULL,
+    role VARCHAR(20) DEFAULT 'user', 
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE orders (
+    id VARCHAR(50) PRIMARY KEY,
+    item_id VARCHAR(50) REFERENCES items(id),
+    quantity INT NOT NULL,
+    status VARCHAR(20) DEFAULT 'pending',
+    order_date TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    user_id VARCHAR(50) REFERENCES users(id),
+    approved_by VARCHAR(50) REFERENCES users(id),
+    approved_at TIMESTAMP,
+    updated_at TIMESTAMP,
+    notes TEXT
+);
+
+-- B. Inserting Records
+INSERT INTO categories (id, name) VALUES ('CAT-01', 'Office Gear');
+INSERT INTO items (id, name, price, size, category_id, sku) 
+VALUES ('ITM-01', 'Desk Lamp', 45.00, 'small', 'CAT-01', 'LAMP-001');
+
+-- C. Getting Records (from two entities)
+SELECT * FROM items;
+SELECT * FROM users;
+
+-- D. Updating Records (from two entities)
+UPDATE items SET price = 39.99 WHERE id = 'ITM-01';
+UPDATE orders SET status = 'approved', approved_by = 'ADM-01' WHERE id = 'ORD-1';
+
+-- E. Deleting Records (from two entities)
+DELETE FROM items WHERE id = 'ITM-01';
+DELETE FROM categories WHERE id = 'CAT-01';
+
+-- F. Query using Joins (Multiple Entities)
+SELECT o.id, u.username, i.name, c.name AS category_name, o.status
+FROM orders o
+JOIN users u ON o.user_id = u.id
+JOIN items i ON o.item_id = i.id
+JOIN categories c ON i.category_id = c.id;
+
+
+3. NOSQL SCRIPT (Document-Based / MongoDB)
+-------------------------------------------------------------------
+
+-- A. Entity Creation (Implicit)
+-- Collections: categories, items, users, orders
+
+-- B. Inserting Records
+db.categories.insertOne({ id: "CAT-01", name: "Electronics" });
+db.items.insertOne({
+    id: "ITM-02",
+    name: "Monitor",
+    price: 300.00,
+    size: "large",
+    category_id: "CAT-01",
+    sku: "MON-55"
+});
+
+-- C. Getting Records (from two entities)
+db.items.find({ size: "large" });
+db.users.find({ role: "admin" });
+
+-- D. Updating Records (from two entities)
+db.items.updateOne({ id: "ITM-02" }, { $set: { price: 280.00 } });
+db.orders.updateOne({ id: "ORD-01" }, { $set: { status: "approved" } });
+
+-- E. Deleting Records (from two entities)
+db.items.deleteOne({ id: "ITM-02" });
+db.categories.deleteOne({ id: "CAT-01" });
+
+-- F. Query using Lookup (Multiple Entities)
+db.orders.aggregate([
+  {
+    $lookup: {
+      from: "items",
+      localField: "item_id",
+      foreignField: "id",
+      as: "item_info"
+    }
+  },
+  { $unwind: "$item_info" },
+  {
+    $lookup: {
+      from: "users",
+      localField: "user_id",
+      foreignField: "id",
+      as: "buyer_info"
+    }
+  }
+]);
